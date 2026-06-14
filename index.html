@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>漫遊日誌 — 全球電影、遊戲與動畫社交資料庫 (雲端展示版)</title>
+  <meta name="description" content="打通電影 (TMDB)、遊戲 (IGDB)、動畫 (AniList) 的個人娛樂收藏庫與社交心得平台。此為雲端免伺服器展示版。" />
+  
+  <!-- Google Fonts & Style Link -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=Noto+Sans+TC:wght@300;400;500;700&family=Noto+Serif+TC:wght@600;700&family=Playfair+Display:ital,wght@0,600;0,700;1,600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <!-- 頂部導覽列 -->
+  <header class="navbar">
+    <div class="navbar-brand">
+      <div class="logo-icon">🎞️</div>
+      <span class="navbar-title">漫遊日誌</span>
+      <span class="navbar-subtitle">MUSE JOURNAL</span>
+    </div>
+    
+    <nav class="nav-links">
+      <button class="nav-link active" onclick="switchMainTab('explore')">🔍 探索作品</button>
+      <button class="nav-link" id="nav-btn-library" onclick="switchMainTab('library')" style="display: none;">📁 我的收藏</button>
+      <button class="nav-link" onclick="switchMainTab('feed')">💬 社群影評</button>
+    </nav>
+
+    <div class="navbar-auth">
+      <div id="auth-status-logged-out">
+        <button class="btn-sm btn-secondary" onclick="openAuthModal('login')">登入</button>
+        <button class="btn-sm btn-primary" onclick="openAuthModal('register')">註冊</button>
+      </div>
+      <div id="auth-status-logged-in" style="display: none;">
+        <span class="username-tag">👤 <span id="current-username">Guest</span></span>
+        <button class="btn-sm btn-secondary" onclick="handleLogout()">登出</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- 主版面容器 -->
+  <main class="container">
+
+    <!-- 頁籤一：探索作品 -->
+    <section id="section-explore" class="tab-pane active">
+      <div class="explore-header">
+        <h1 class="page-title">探索全球娛樂資料庫</h1>
+        <p class="page-subtitle">搜尋您喜愛的電影、遊戲與動畫，寫下您的第一篇日誌。</p>
+        
+        <!-- 分類切換按鈕 -->
+        <div class="category-selector">
+          <button class="category-btn active" id="cat-btn-movie" onclick="setCategory('movie')">🎬 電影 (TMDB)</button>
+          <button class="category-btn" id="cat-btn-game" onclick="setCategory('game')">🎮 遊戲 (IGDB)</button>
+          <button class="category-btn" id="cat-btn-anime" onclick="setCategory('anime')">🌸 動畫 (AniList)</button>
+        </div>
+
+        <!-- 搜尋列 -->
+        <form id="search-form" onsubmit="handleSearch(event)">
+          <div class="search-bar">
+            <input type="text" id="search-input" class="form-input" placeholder="輸入關鍵字，如：星際效應、薩爾達傳說、進擊的巨人..." required />
+            <button type="submit" class="btn btn-primary search-submit-btn">搜尋</button>
+          </div>
+        </form>
+      </div>
+
+      <!-- 搜尋結果網格 -->
+      <div id="search-results-grid" class="items-grid">
+        <!-- 搜尋結果卡片將動態插入在此 -->
+        <div class="empty-state">請在上方輸入關鍵字開始探索...</div>
+      </div>
+    </section>
+
+    <!-- 頁籤二：我的收藏 (需登入) -->
+    <section id="section-library" class="tab-pane">
+      <h1 class="page-title">我的個人收藏庫</h1>
+      <div class="library-tabs">
+        <button class="lib-tab active" onclick="switchLibrarySubTab('wishlist')">⏳ 想要清單</button>
+        <button class="lib-tab" onclick="switchLibrarySubTab('watchlist')">✅ 已經清單</button>
+      </div>
+      <div id="library-grid" class="items-grid">
+        <!-- 使用者清單項目將動態插入在此 -->
+        <div class="empty-state">尚未加入任何作品，趕快去探索吧！</div>
+      </div>
+    </section>
+
+    <!-- 頁籤三：社群影評牆 -->
+    <section id="section-feed" class="tab-pane">
+      <h1 class="page-title">社群評分與日誌廣場</h1>
+      <p class="page-subtitle">看看其他漫遊者推薦了哪些作品！</p>
+      <div id="global-reviews-feed" class="feed-container">
+        <!-- 全球影評卡片將動態插入在此 -->
+        <div class="empty-state">目前還沒有人發表評論，搶先發布第一篇！</div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- 會員登入註冊彈窗 (Modal) -->
+  <div id="auth-modal" class="modal">
+    <div class="modal-content card">
+      <button class="modal-close" onclick="closeAuthModal()">&times;</button>
+      <h2 class="modal-title" id="auth-modal-title">會員登入</h2>
+      <form id="auth-form" onsubmit="handleAuthSubmit(event)">
+        <input type="hidden" id="auth-mode" value="login" />
+        <div class="form-group">
+          <label class="form-label" for="auth-username">使用者帳號</label>
+          <input type="text" id="auth-username" class="form-input" placeholder="請輸入帳號" required />
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="auth-password">使用者密碼</label>
+          <input type="password" id="auth-password" class="form-input" placeholder="請輸入密碼" required />
+        </div>
+        <button type="submit" class="btn btn-primary" id="auth-submit-btn">立即登入</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- 作品詳細資訊與評價彈窗 (Detail Modal) -->
+  <div id="detail-modal" class="modal">
+    <div class="modal-content-lg card">
+      <button class="modal-close" onclick="closeDetailModal()">&times;</button>
+      
+      <div class="detail-layout">
+        <!-- 左側：封面海報與收藏按鈕 -->
+        <div class="detail-aside">
+          <img id="detail-cover" class="detail-poster" src="" alt="Poster" />
+          
+          <div class="detail-action-buttons" id="detail-actions-auth-only" style="display: none;">
+            <button class="btn btn-secondary btn-block" onclick="addToUserList('wishlist')">⏳ 想要清單</button>
+            <button class="btn btn-primary btn-block" onclick="addToUserList('watchlist')">✅ 已經清單</button>
+          </div>
+          <div class="detail-action-warning" id="detail-actions-guest-only">
+            ⚠️ 登入後即可收藏並發表心得。
+          </div>
+        </div>
+
+        <!-- 右側：詳細資料與寫評價 -->
+        <div class="detail-main">
+          <span class="badge" id="detail-type-badge">MOVIE</span>
+          <h2 class="detail-title" id="detail-title">作品名稱</h2>
+          <p class="detail-meta" id="detail-meta">年份 • 評分</p>
+          <div class="detail-desc-box">
+            <h3 class="detail-section-title">作品簡介</h3>
+            <p id="detail-overview" class="detail-overview">劇情介紹載入中...</p>
+          </div>
+
+          <!-- 寫評價區區塊 -->
+          <div class="review-box-container" id="review-form-container" style="display: none;">
+            <h3 class="detail-section-title">✍️ 撰寫我的日誌評論</h3>
+            <form id="review-form" onsubmit="handleReviewSubmit(event)">
+              <div class="form-group">
+                <label class="form-label">我的星等評分</label>
+                <div class="rating-stars">
+                  <input type="radio" name="rating" value="5" id="star5" required /><label for="star5">★</label>
+                  <input type="radio" name="rating" value="4" id="star4" /><label for="star4">★</label>
+                  <input type="radio" name="rating" value="3" id="star3" /><label for="star3">★</label>
+                  <input type="radio" name="rating" value="2" id="star2" /><label for="star2">★</label>
+                  <input type="radio" name="rating" value="1" id="star1" /><label for="star1">★</label>
+                </div>
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="review-comment">心得評論 (選填)</label>
+                <textarea id="review-comment" class="form-input" rows="3" placeholder="寫下你的評價或遊玩心得..."></textarea>
+              </div>
+              <button type="submit" class="btn btn-accent">送出評論</button>
+            </form>
+          </div>
+
+          <!-- 他人評價清單 -->
+          <div class="item-reviews-section">
+            <h3 class="detail-section-title">💬 其他使用者的評價</h3>
+            <div id="item-reviews-list">
+              <div class="empty-state-sm">目前此作品尚無評論。</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
